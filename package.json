@@ -1,7 +1,7 @@
 {
   "name": "mynetwork",
   "private": true,
-  "version": "0.13.12",
+  "version": "0.13.13",
   "type": "module",
   "scripts": {
     "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
@@ -36,7 +36,7 @@
     "express-rate-limit": "^8.5.1",
     "helmet": "^8.1.0",
     "html-to-image": "^1.11.13",
-    "i18next": "^24.2.0",
+    "i18next": "^26.7.2",
     "i18next-browser-languagedetector": "^8.0.2",
     "jsonwebtoken": "^9.0.2",
     "jspdf": "^4.2.1",
