@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [0.13.13] - 2026-11-28
 
+### Security
+
+- Bump `hono` 4.13.13 to 4.13.23 (via `@modelcontextprotocol/sdk`, lockfile only): fixes the 5 advisories affecting versions below 4.13.16. Replaces Dependabot PR #109
+- Upgrade `i18next` 24.2.3 to 26.7.2: fixes the `deepExtend` advisory affecting versions below 26.3.4. All English and French strings checked, no code change needed
+
 ### Changed
 
 - Desktop (PWA) icon, Apple touch icon and initial favicon now use the MyNetwork "MK" logo instead of the terminal icon. An already installed app may keep the old icon until it is reinstalled
