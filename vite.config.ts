@@ -208,7 +208,7 @@ export default defineConfig({
     // but cached app-shell speeds up the next visit.
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["svg/favicon-racine.svg"],
+      includeAssets: ["svg/logo_mynetwork.svg"],
       manifest: {
         name: "MyNetwork",
         short_name: "MyNetwork",

@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.13.13] - 2026-11-28
+
+### Changed
+
+- Desktop (PWA) icon, Apple touch icon and initial favicon now use the MyNetwork "MK" logo instead of the terminal icon. An already installed app may keep the old icon until it is reinstalled
+
+---
+
 ## [0.13.12] - 2026-11-04
 
 ### Security
