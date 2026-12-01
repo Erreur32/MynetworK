@@ -48,7 +48,7 @@
     "react-dom": "^19.2.0",
     "react-i18next": "^15.1.1",
     "react-markdown": "^10.1.0",
-    "react-router-dom": "^7.18.2",
+    "react-router-dom": "^7.18.7",
     "recharts": "^3.5.1",
     "remark-gfm": "^4.0.1",
     "simple-icons": "^16.30.0",
