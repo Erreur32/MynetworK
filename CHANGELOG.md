@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.13.15] - 2026-12-12
+
+### Security
+- Fix the 16 open Dependabot alerts:
+  - `react-router-dom` 7.18.7 (react-router: prototype pollution, SSR DoS, ReDoS, open redirect, CSRF origin bypass, XSS in meta refresh).
+  - `ws` 8.23.2 (memory exhaustion via pong responses).
+  - Overrides: `dompurify` 3.5.1 (via jspdf, SAFE_FOR_TEMPLATES bypass), `cross-spawn` 7.1.2 (Windows command injection), `glob` 14.0.9, `minimatch` 11.0.12 and `terser` 5.51.4 (build-time only).
+
+---
+
 ## [0.13.14] - 2026-12-12
 
 ### Added
