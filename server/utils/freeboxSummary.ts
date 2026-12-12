@@ -1,5 +1,5 @@
 // Compact Freebox health for read-only API tokens (GET /api/connection/summary).
-// Only line state, rates and box health: no public IP, serial, MAC or remote-access domain.
+// Line state, public IPs (read by MyServices), rates and box health: no serial, MAC or remote-access domain.
 import { compareVersions } from './version.js';
 
 type Obj = Record<string, unknown>;
@@ -33,6 +33,8 @@ export function summarizeFreebox(connection: unknown, system: unknown, latestFir
             state: str(c.state),            // up, down, going_up, going_down
             type: str(c.type),              // ethernet, rfc2684, pppoatm
             media: str(c.media),            // ftth, xdsl, backup_4g
+            ipv4: str(c.ipv4),              // public WAN address
+            ipv6: str(c.ipv6),
             rate_down: num(c.rate_down),    // bytes/s, current
             rate_up: num(c.rate_up),
             bandwidth_down: num(c.bandwidth_down), // bit/s, line capacity

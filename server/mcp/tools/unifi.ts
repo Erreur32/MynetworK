@@ -196,6 +196,13 @@ function cardPortRow(row: any, knownMacs: Set<string>) {
   };
 }
 
+// Controllers report the WAN IPv6 as a string or as a list of addresses: keep the first global one.
+function cardIpv6(v: unknown): string | undefined {
+  const list = (Array.isArray(v) ? v : [v]).filter((a): a is string => typeof a === 'string' && a !== '');
+  return list.find((a) => !a.toLowerCase().startsWith('fe80'));
+}
+
+// WAN link with its public addresses (read by MyServices); gateway and DNS servers stay out.
 function cardWan(link: any) {
   if (!link || typeof link !== 'object') return undefined;
   return {
@@ -204,7 +211,9 @@ function cardWan(link: any) {
     port_idx: toNumber(link.port_idx),
     up: cardBool(link.up),
     speed: toNumber(link.speed),
-    type: cardString(link.type)
+    type: cardString(link.type),
+    ip: cardString(link.ip),
+    ipv6: cardIpv6(link.ipv6)
   };
 }
 
