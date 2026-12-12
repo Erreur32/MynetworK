@@ -110,7 +110,7 @@ The single source of truth is `API_TOKEN_ALLOWED_ROUTES` in
 | `GET /api/lan/devices` | Freebox | LAN hosts on all interfaces |
 | `GET /api/dhcp/leases` | Freebox | Dynamic DHCP leases (no DHCP config) |
 | `GET /api/wifi/stations` | Freebox | Connected WiFi stations |
-| `GET /api/connection/summary` | Freebox | Line state, rates, box health, storage, FTTH, WiFi and VMs (no public IP, serial or MAC) |
+| `GET /api/connection/summary` | Freebox | Line state, rates, box health, storage, FTTH, WiFi and VMs (public IPv4/IPv6 included; no serial or MAC) |
 | `GET /api/topology` | MyNetwork | Last computed topology snapshot |
 | `GET /api/plugins/unifi/clients` | UniFi | Connected clients, compact summary |
 | `GET /api/plugins/unifi/devices` | UniFi | APs, switches, gateways, compact summary |
@@ -321,14 +321,14 @@ Freebox WiFi stations currently associated, gathered from every access point
 ### `GET /api/connection/summary`
 
 Line state and box health in one call, built from the Freebox connection
-status and system info. Identifiers (public IP, serial number, MAC addresses,
-remote-access domain) are left out.
+status and system info. The public IPv4/IPv6 are included; other identifiers
+(serial number, MAC addresses, remote-access domain) are left out.
 
 ```json
 {
   "success": true,
   "result": {
-    "connection": { "state": "up", "type": "ethernet", "media": "ftth", "rate_down": 1200, "rate_up": 300,
+    "connection": { "state": "up", "type": "ethernet", "media": "ftth", "ipv4": "203.0.113.7", "ipv6": "2001:db8::1", "rate_down": 1200, "rate_up": 300,
                     "bandwidth_down": 8000000000, "bandwidth_up": 700000000, "bytes_down": 0, "bytes_up": 0 },
     "system": { "model": "Freebox Ultra", "firmware": "4.9.4", "latest_firmware": "4.9.16", "update_available": true,
                 "uptime": 86400, "disk_status": "active", "lan_ip": "192.168.1.254",
@@ -362,6 +362,7 @@ remote-access domain) are left out.
 |---|---|---|
 | `connection.state`? | string | `up`, `down`, `going_up`, `going_down` |
 | `connection.media`? / `type`? | string | `ftth`, `xdsl`, `backup_4g` / `ethernet`, `rfc2684`, `pppoatm` |
+| `connection.ipv4`? / `ipv6`? | string | Public WAN addresses of the line |
 | `connection.rate_down` / `rate_up`? | number | Current rate, bytes/s |
 | `connection.bandwidth_down` / `bandwidth_up`? | number | Line capacity, bit/s |
 | `system.firmware`? | string | Installed Freebox Server firmware |
@@ -372,7 +373,7 @@ remote-access domain) are left out.
 | `system.lan_ip`? | string | LAN address of the box, for a reliable match with other sources |
 | `system.board_name`? / `user_main_storage`? | string | Board name, main storage location |
 | `storage` | object or null | `disks` (`id`, `model`, `state`, `smart_ok`, `temperature` in °C, `total_bytes`) and `partitions` (`label`, `fstype`, `state`, sizes in bytes, `used_pct` 0 to 100 computed by MynetworK, `null` when the total is unknown). Serial numbers are never returned |
-| `ftth` | object or null | Only present when `connection.media` is `ftth`: `sfp_present`, `sfp_has_signal`, `link`, `sfp_pwr_rx` / `sfp_pwr_tx` in dBm. The line IPv4/IPv6 are deliberately not exposed |
+| `ftth` | object or null | Only present when `connection.media` is `ftth`: `sfp_present`, `sfp_has_signal`, `link`, `sfp_pwr_rx` / `sfp_pwr_tx` in dBm. The line IPv4/IPv6 are in `connection` |
 | `wifi` | object or null | `enabled`, `stations_count`, `aps` (`name`, `state`, `band`, `channel`, `width`) and `networks` (`ssid`, `enabled`, `hidden`, `state`, `band`). Main networks only: the guest network, keys and passphrases are never returned |
 | `hosts` / `hosts_active` | number or null | Devices known to the box, and those currently active, over all LAN interfaces |
 | `switch` | object or null | Built-in switch: `ports_total`, `ports_up` and per port `id`, `link_up`, `speed_mbps`, `duplex`. MAC lists are never returned |
@@ -550,7 +551,7 @@ every 5 to 30 s.
 | `system-stats`? | object | `{ cpu, mem, temps: { CPU } }`, percentages and degrees |
 | `uplink`? | object | `{ type, uplink_mac, uplink_remote_port, port_idx, speed }`: `port_idx` is the device's own uplink port |
 | `upgradable`? / `upgrade_to_firmware`? | boolean / string | Firmware update |
-| `wan1`? / `wan2`? | object | Gateways: `{ name, ifname, port_idx, up, speed, type }`, no address |
+| `wan1`? / `wan2`? | object | Gateways: `{ name, ifname, port_idx, up, speed, type, ip, ipv6 }`: `ip` / `ipv6` are the public WAN addresses (first global IPv6); gateway and DNS servers are left out |
 | `port_table` | array | One row per port, also filled from `eth_port_table` or `ports` when the controller uses those names |
 
 Port row: `port_idx`, `name`?, `ifname`?, `up`?, `speed`? (Mbit/s), `media`?, `is_uplink`?,

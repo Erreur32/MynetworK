@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.13.14] - 2026-12-12
+
+### Added
+- `GET /api/connection/summary`: `connection.ipv4` and `connection.ipv6`, the Freebox public WAN addresses (read by MyServices).
+- `GET /api/plugins/unifi/card-devices`: `ip` and `ipv6` on the gateway `wan1` / `wan2` links (first global IPv6 when the controller sends a list). The upstream gateway and DNS servers stay out.
+
+---
+
 ## [0.13.13] - 2026-11-28
 
 ### Security

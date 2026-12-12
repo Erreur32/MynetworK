@@ -24,7 +24,7 @@ const switchDevice = {
 const gatewayDevice = {
     mac: GATEWAY_MAC, name: 'Cloud Gateway', type: 'udm', model: 'UCGFIBER', ip: '203.0.113.7', state: 1,
     network_table: [{ purpose: 'corporate', ip: '192.168.32.1', attr_no_delete: true }],
-    wan1: { name: 'WAN', ifname: 'eth6', up: true, speed: 10000, ip: '203.0.113.7', gateway: '203.0.113.1', dns: ['1.1.1.1'], type: 'wire' },
+    wan1: { name: 'WAN', ifname: 'eth6', up: true, speed: 10000, ip: '203.0.113.7', ipv6: ['fe80::1', '2001:db8::7'], gateway: '203.0.113.1', dns: ['1.1.1.1'], type: 'wire' },
     port_table: [{ port_idx: 5, name: 'WAN', up: true, speed: 10000 }]
 };
 
@@ -62,10 +62,10 @@ test('LLDP neighbours are kept only when they are known UniFi devices', () => {
     assert.deepEqual(sw.port_table[1].lldp_table, [{ chassis_id: GATEWAY_MAC.toUpperCase() }]);
 });
 
-test('gateway: only the LAN address is exposed, WAN links carry no address', () => {
+test('gateway: device ip is the LAN address, WAN links carry their public addresses only', () => {
     assert.equal(gw.ip, '192.168.32.1');
-    assert.deepEqual(gw.wan1, { name: 'WAN', ifname: 'eth6', port_idx: undefined, up: true, speed: 10000, type: 'wire' });
-    assert.ok(!JSON.stringify(out).includes('203.0.113'));
+    assert.deepEqual(gw.wan1, { name: 'WAN', ifname: 'eth6', port_idx: undefined, up: true, speed: 10000, type: 'wire', ip: '203.0.113.7', ipv6: '2001:db8::7' });
+    assert.ok(!JSON.stringify(out).includes('203.0.113.1'));
     assert.ok(!JSON.stringify(out).includes('1.1.1.1'));
 });
 
