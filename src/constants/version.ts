@@ -6,7 +6,7 @@
 
 import { getBasePath } from '../utils/ingress';
 
-export const APP_VERSION = '0.13.16';
+export const APP_VERSION = '0.13.17';
 
 /**
  * Environment information from server
