@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.13.18] - 2026-12-20
+
+### Security
+- Bump `undici` 6.29.1 to 6.29.2: fixes a crash when a server drops the connection during a large response, and two certificate validation flaws (proxy agent and redirects, neither used here).
+- Bump `tar-fs` 2.1.5 to 2.1.6 (via `better-sqlite3`): fixes a symlink escape during archive extraction.
+- Bump `fflate` 0.8.3 to 0.8.4 (via `jspdf`): fixes a crafted ZIP that could block the event loop.
+
+### Removed
+- Leftover temporary file `server/services/freeboxApi.ts.tVvWal.fmt`.
+
+---
+
 ## [0.13.17] - 2026-12-20
 
 ### Security
