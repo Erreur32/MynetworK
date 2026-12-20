@@ -339,6 +339,7 @@ export const ExporterSection: React.FC = () => {
                                         {t('admin.exporter.audit')}
                                     </button>
                                 </div>
+                                <p className="mt-2 text-xs text-gray-500">{t('admin.exporter.endpointUrlHint')}</p>
                             </div>
                         </SettingRow>
                         

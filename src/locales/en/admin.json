@@ -683,6 +683,7 @@
       "endpointPathPlaceholder": "/metrics",
       "endpointUrl": "Endpoint URL",
       "endpointUrlDesc": "Full URL to fetch Prometheus metrics",
+      "endpointUrlHint": "Domain can be changed in Administration > General > Public URL (Domain)",
       "test": "Test",
       "audit": "Audit",
       "auditResultsTitle": "Audit results",
