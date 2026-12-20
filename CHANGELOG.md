@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.13.16] - 2026-12-20
+
+### Added
+- Exporter settings: a hint under the Prometheus endpoint URL tells where its domain can be changed (Administration > General > Public URL).
+
+---
+
 ## [0.13.15] - 2026-12-12
 
 ### Security
