@@ -32,8 +32,9 @@ This project uses:
 - **Secret scanning** and `.gitignore` rules to prevent credential leaks
 
 ### Container Hardening
-- `cap_drop: ALL` + targeted `NET_RAW`/`NET_ADMIN` for network scanning only
-- `security_opt: no-new-privileges:true` to prevent privilege escalation
+- `cap_drop: ALL`, then only `NET_RAW`/`NET_ADMIN` (network scanning) and `SETUID`/`SETGID` (user switch at startup) are added back
+- The app runs as the unprivileged `node` user: the entrypoint starts as root to fix the data directory permissions, then switches with `su-exec`
+- `no-new-privileges` is not set in the provided compose files (see the v0.7.80 notes in the [CHANGELOG](CHANGELOG.md))
 - No Docker socket mount (removed — prevents container escape)
 - No full host filesystem mount (removed — only `/proc`, `/sys`, `/etc/hostname`, `/etc/hosts` mounted read-only)
 
