@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.13.17] - 2026-12-20
+
+### Security
+- Bump `vite` 6.4.5 to 6.4.6: fixes a critical remote code execution in the development server (production is not affected).
+- Bump `semver` 7.8.5 to 7.8.6 (via `jsonwebtoken` and `node-abi`) and 6.3.1 to 6.3.2 (via Babel, build-time only): fixes a ReDoS in range parsing. Replaces Dependabot PR #115.
+
+---
+
 ## [0.13.16] - 2026-12-20
 
 ### Added
