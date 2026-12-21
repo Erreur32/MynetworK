@@ -27,8 +27,13 @@ jobs:
       - name: Install Snyk CLI
         uses: snyk/actions/setup@9adf32b1121593767fc3c057af55b55db032dc04 # master
 
+      # Fails the job on a missing or expired token: a 401 used to pass green.
+      - name: Check Snyk authentication
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: snyk whoami --experimental
+
       - name: Run Snyk Open Source (dependencies)
-        continue-on-error: true
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: snyk test --severity-threshold=high --sarif-file-output=snyk-deps.sarif
@@ -55,8 +60,13 @@ jobs:
       - name: Install Snyk CLI
         uses: snyk/actions/setup@9adf32b1121593767fc3c057af55b55db032dc04 # master
 
+      # Fails the job on a missing or expired token: a 401 used to pass green.
+      - name: Check Snyk authentication
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: snyk whoami --experimental
+
       - name: Run Snyk Container (Docker image)
-        continue-on-error: true
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: snyk container test mynetwork:scan --file=Dockerfile --severity-threshold=high --sarif-file-output=snyk-docker.sarif
