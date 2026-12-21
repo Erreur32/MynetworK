@@ -1,153 +1,141 @@
-# Dépannage Production Docker
+# Dépannage de la production Docker
 
-Ce document décrit les problèmes courants en production Docker et leurs solutions.
+[English](TROUBLESHOOTING_PROD.md) | **Français** | [Retour au README](../README.fr.md)
 
-**📖 [Read in English](TROUBLESHOOTING_PROD.md)**
+Problèmes courants avec l'image de production (`ghcr.io/erreur32/mynetwork`) et leurs solutions. Les commandes supposent le nom de conteneur par défaut `mynetwork` et se lancent depuis le dossier qui contient `docker-compose.yml`.
+
+## Premières vérifications
+
+```bash
+docker compose ps                                                # état et santé (healthy / unhealthy)
+docker logs --tail 100 mynetwork                                 # dernières lignes de log
+curl http://localhost:7505/api/health                            # {"status":"ok","version":"..."}
+```
+
+Remplacer `7505` par votre `DASHBOARD_PORT`. Le health check intégré appelle `/api/health` dans le conteneur toutes les 30 secondes.
 
 ---
 
-## 🔴 Problème 1 : WebSocket "Invalid frame header"
+## 1. Le conteneur redémarre en boucle
+
+### Symptôme
+`docker compose ps` affiche `Restarting`, et les logs contiennent :
+
+```
+JWT_SECRET environment variable is required. Generate one with: openssl rand -base64 32
+```
+
+### Cause
+`JWT_SECRET` est obligatoire : le serveur refuse de démarrer sans lui.
+
+### Solution
+Le mettre dans le fichier `.env` à côté de `docker-compose.yml`, puis recréer le conteneur :
+
+```bash
+echo "JWT_SECRET=$(openssl rand -base64 32)" >> .env
+docker compose up -d
+```
+
+Garder ensuite la même valeur : la changer déconnecte tous les utilisateurs.
+
+---
+
+## 2. WebSocket "Invalid frame header"
 
 ### Symptôme
 ```
-WebSocket connection to 'wss://mwk.myoueb.fr/ws/connection' failed: Invalid frame header
+WebSocket connection to 'wss://mynetwork.example.com/ws/connection' failed: Invalid frame header
 [WS Client] Disconnected: 1006
 ```
 
 ### Cause
-Nginx n'est pas configuré pour gérer l'upgrade WebSocket.
+Le reverse proxy ne transmet pas l'upgrade WebSocket.
 
 ### Solution
-Voir le guide complet : `Docs/NGINX_WEBSOCKET_CONFIG.md`
+Ajouter au proxy les en-têtes d'upgrade (`Upgrade`, `Connection`) et des timeouts longs, ou activer **Websockets Support** dans Nginx Proxy Manager. Configuration complète et test `curl` : [NGINX_WEBSOCKET_CONFIG.fr.md](NGINX_WEBSOCKET_CONFIG.fr.md).
 
-**Configuration nginx minimale :**
-```nginx
-location /ws/ {
-    proxy_pass http://localhost:7505;
-    proxy_http_version 1.1;
-    
-    proxy_set_header Upgrade $http_upgrade;
-    proxy_set_header Connection "upgrade";
-    proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    
-    proxy_read_timeout 86400;
-    proxy_send_timeout 86400;
-}
-```
-
-**Après modification :**
-```bash
-sudo nginx -t
-sudo systemctl reload nginx
-```
+Une socket refusée en `401` veut dire que la session a expiré (se reconnecter) ; un `403` sur `/ws/logs` veut dire que le compte n'est pas administrateur.
 
 ---
 
-## 🔴 Problème 2 : UniFi ne fonctionne pas en production
+## 3. UniFi ne fonctionne pas
+
+Le plugin UniFi a deux modes, au choix sur la page **Plugins** :
+- **Controller** (local) : URL, identifiant, mot de passe et site (`default` si vide).
+- **Site Manager** (cloud) : une clé d'API créée sur `unifi.ui.com`.
 
 ### Diagnostic
 
-**1. Vérifier les logs du serveur :**
 ```bash
-docker logs MynetworK | grep -i unifi
+# 1. Messages UniFi dans les logs
+docker logs mynetwork 2>&1 | grep -i unifi
+
+# 2. Contrôleur joignable depuis le conteneur ? (curl et wget sont dans l'image)
+docker exec mynetwork curl -sk -o /dev/null -w "%{http_code}\n" https://192.168.1.1:8443
+docker exec mynetwork curl -sk -o /dev/null -w "%{http_code}\n" https://192.168.1.1   # UniFi OS (UDM, Cloud Key Gen2)
+
+# 3. Réglages enregistrés, sans le mot de passe ni la clé d'API
+docker exec -u node mynetwork node -e "const db=require('better-sqlite3')('/app/data/dashboard.db',{readonly:true});const r=db.prepare(\"SELECT enabled,settings FROM plugin_configs WHERE plugin_id='unifi'\").get();if(!r){console.log('not configured')}else{const s=JSON.parse(r.settings);console.log({enabled:r.enabled,apiMode:s.apiMode,url:s.url,site:s.site,username:s.username})}"
 ```
 
-**2. Vérifier la connectivité réseau depuis le conteneur :**
-```bash
-docker exec MynetworK wget -O- https://votre-controller-unifi:8443
-# ou
-docker exec MynetworK curl -k https://votre-controller-unifi:8443
-```
-
-**3. Vérifier la configuration UniFi :**
-- URL du controller (doit être accessible depuis le conteneur)
-- Identifiants (username/password)
-- Nom du site
+Les réglages UniFi sont dans la base SQLite (`./data/dashboard.db`), pas dans des variables d'environnement. Le bouton **Tester** des réglages du plugin (page Plugins) est la vérification de bout en bout la plus rapide.
 
 ### Causes possibles
 
-#### 1. Problème de réseau Docker
-Le conteneur ne peut pas accéder au controller UniFi.
-
-**Solution :** Vérifier que le controller UniFi est accessible depuis l'hôte :
-```bash
-# Depuis l'hôte
-curl -k https://votre-controller-unifi:8443
-```
-
-Si ça fonctionne depuis l'hôte mais pas depuis le conteneur, c'est un problème de réseau Docker.
-
-#### 2. Problème SSL/TLS
-Erreur SSL dans les logs.
-
-**Solution :** Essayer avec `http://` au lieu de `https://` si le controller le permet.
-
-#### 3. Configuration différente entre dev et prod
-Les configurations sont dans `./data/dashboard.db` qui est monté différemment.
-
-**Vérifier :**
-```bash
-# Vérifier que la config UniFi est bien dans la DB prod
-docker exec MynetworK ls -la /app/data/
-```
-
-#### 4. Controller UniFi derrière un firewall
-Le controller bloque les connexions depuis le conteneur Docker.
-
-**Solution :** Autoriser l'IP de l'hôte Docker dans le firewall du controller.
-
-### Commandes de diagnostic
-
-```bash
-# 1. Logs UniFi
-docker logs MynetworK 2>&1 | grep -i unifi
-
-# 2. Test de connexion depuis le conteneur
-docker exec MynetworK wget --no-check-certificate -O- https://votre-controller:8443
-
-# 3. Vérifier la configuration dans la DB
-docker exec MynetworK cat /app/data/dashboard.db | strings | grep -i unifi
-
-# 4. Vérifier les variables d'environnement
-docker exec MynetworK env | grep -i unifi
-```
+| Cause | Signe | Correction |
+|---|---|---|
+| Contrôleur injoignable depuis le conteneur | l'étape 2 expire, mais fonctionne depuis l'hôte | Vérifier le pare-feu du contrôleur (autoriser l'IP de l'hôte Docker), ou essayer `network_mode: host` (voir plus bas) |
+| Erreur SSL/TLS | `SSL/TLS error detected` dans les logs | Utiliser l'URL exacte du contrôleur ; essayer `http://` si le contrôleur l'accepte |
+| Mauvais type de contrôleur | connexion refusée avec les bons identifiants | Les consoles UniFi OS répondent sur le port `443`, le contrôleur classique sur `8443` |
+| Site Manager sans clé d'API | `Site Manager mode selected but API key is missing` | Coller la clé d'API dans les réglages du plugin |
 
 ---
 
-## 🔍 Différences Dev vs Prod
+## 4. Scan réseau : pas d'adresse MAC ni de fabricant
 
-| Aspect | Docker Dev | Docker Prod |
-|--------|------------|-------------|
-| **Réseau** | Accès direct au réseau hôte | Réseau bridge Docker (peut être isolé) |
-| **Volumes** | `./data` (montage local) | `./data` (montage local) |
-| **Code source** | Monté en volume (hot reload) | Copié dans l'image |
-| **Node modules** | Préservé dans le conteneur | Installé dans l'image |
+Le conteneur a besoin des capacités `NET_RAW` et `NET_ADMIN` pour le ping, `arping` et `ip neigh` (elles sont dans le `docker-compose.yml` par défaut ; les retirer casse le scan).
 
-### Impact sur UniFi
+Dans le réseau **bridge** par défaut, le conteneur ne peut pas envoyer lui-même de requêtes ARP sur le LAN : il lit donc la table ARP de l'hôte par le montage `/proc` en lecture seule (`/host/proc/net/arp`). Les appareils avec lesquels l'hôte n'a pas échangé récemment peuvent rester sans adresse MAC.
 
-En **Docker prod**, le conteneur peut être sur un réseau Docker isolé qui ne peut pas accéder au controller UniFi local.
-
-**Solution :** Utiliser `network_mode: host` dans `docker-compose.yml` (si le controller est sur le même réseau) :
+Pour une détection complète des MAC et des fabricants, et quand le contrôleur UniFi ou la Freebox sont difficiles à joindre depuis le bridge, passer en réseau hôte :
 
 ```yaml
 services:
   mynetwork:
     # ...
-    network_mode: host  # Accès direct au réseau hôte
+    network_mode: host   # retirer la section "ports:"
 ```
 
-**⚠️ Attention :** Avec `network_mode: host`, le mapping de ports est ignoré. L'application écoutera directement sur le port 3000 de l'hôte.
+Avec `network_mode: host`, le mappage de ports est ignoré : l'application écoute directement sur le port `3000` de l'hôte, il faut donc y pointer le navigateur et le reverse proxy.
 
 ---
 
-## ✅ Checklist de vérification
+## 5. Ce que le conteneur ne peut pas faire (voulu)
 
-- [ ] Nginx configuré pour WebSocket (voir `Docs/NGINX_WEBSOCKET_CONFIG.md`)
-- [ ] Logs UniFi vérifiés : `docker logs MynetworK | grep -i unifi`
-- [ ] Controller UniFi accessible depuis l'hôte
-- [ ] Controller UniFi accessible depuis le conteneur : `docker exec MynetworK wget ...`
-- [ ] Configuration UniFi correcte dans l'interface admin
-- [ ] Test de connexion UniFi effectué depuis l'interface
+Depuis la v0.7.80, le conteneur n'a plus accès au socket Docker ni au montage `/:/host`. Il ne voit que `/proc`, `/sys`, `/etc/hostname` et `/etc/hosts` de l'hôte, en lecture seule. En conséquence :
+- le widget Système n'affiche ni l'occupation des disques de l'hôte ni la version de Docker (retiré exprès, ce n'est pas un bug) ;
+- le conteneur tourne avec `cap_drop: ALL` plus `NET_RAW`, `NET_ADMIN`, `SETUID` et `SETGID` (les deux dernières permettent à l'entrypoint de corriger le propriétaire de `./data` puis de passer à l'utilisateur `node`).
+
+---
+
+## 6. Lancer une commande dans le conteneur
+
+L'application tourne sous l'utilisateur `node`, et `npm`/`npx` sont retirés de l'image d'exécution. Utiliser `node` ou `tsx` directement, en tant que `node` :
+
+```bash
+docker exec -it -u node mynetwork sh
+docker exec -u node mynetwork node_modules/.bin/tsx scripts/mcp-token.ts   # exemple : jeton MCP en ligne de commande
+```
+
+Passer par `node` compte pour tout ce qui écrit dans `/app/data` : un fichier créé là en root n'est plus modifiable par l'application jusqu'au prochain redémarrage.
+
+---
+
+## Liste de contrôle
+
+- [ ] `JWT_SECRET` défini dans `.env`, conteneur `healthy` dans `docker compose ps`
+- [ ] `curl http://localhost:7505/api/health` répond `"status":"ok"`
+- [ ] Le reverse proxy transmet les WebSockets ([NGINX_WEBSOCKET_CONFIG.fr.md](NGINX_WEBSOCKET_CONFIG.fr.md))
+- [ ] Logs UniFi vérifiés : `docker logs mynetwork 2>&1 | grep -i unifi`
+- [ ] Contrôleur UniFi joignable depuis le conteneur (`docker exec mynetwork curl -k ...`)
+- [ ] Le bouton **Tester** du plugin UniFi réussit

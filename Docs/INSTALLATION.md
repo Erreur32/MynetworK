@@ -222,4 +222,4 @@ The most common ones:
 | `MCP_ENABLED` | `true` | Turns the MCP endpoint on or off |
 | `MCP_TRUSTED_PROXIES` | empty | Proxies whose `X-Forwarded-For` is trusted for LAN-only checks |
 
-Full list: [VARIABLES_ENVIRONNEMENT.md](VARIABLES_ENVIRONNEMENT.md). Production issues: [TROUBLESHOOTING_PROD.md](TROUBLESHOOTING_PROD.md), full reset: [RESET_DOCKER_PROD.md](RESET_DOCKER_PROD.md).
+Every variable: [VARIABLES_ENVIRONNEMENT.md](VARIABLES_ENVIRONNEMENT.md). Production issues: [TROUBLESHOOTING_PROD.md](TROUBLESHOOTING_PROD.md), full reset: [RESET_DOCKER_PROD.md](RESET_DOCKER_PROD.md).

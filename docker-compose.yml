@@ -26,7 +26,7 @@ services:
 
     ports:
       # Dashboard port mapping: host port → container port 3000
-      - "${DASHBOARD_PORT:-7555}:3000"
+      - "${DASHBOARD_PORT:-7505}:3000"
 
     environment:
       # 🔐 SECRET OBLIGATOIRE - JWT secret for authentication
@@ -38,7 +38,7 @@ services:
       # Dashboard port mapping (host port → container port 3000)
       # This is the port exposed on the host machine
       # Must match the port in the "ports" section above
-      DASHBOARD_PORT: ${DASHBOARD_PORT:-7555}
+      DASHBOARD_PORT: ${DASHBOARD_PORT:-7505}
       
       # Timezone for logs (uses host timezone by default)
       # Override with e.g. TZ=America/New_York in your .env file
@@ -55,8 +55,8 @@ services:
       FREEBOX_HOST: ${FREEBOX_HOST:-mafreebox.freebox.fr}
       FREEBOX_TOKEN_FILE: /app/data/freebox_token.json
 
-      # Host metrics access (read-only mount of host filesystem)
-      # Used to read hostname, disk usage, and system info from the host
+      # Where the host's /proc, /sys and /etc files are mounted (read-only, see volumes)
+      # Used for CPU, memory, network stats, ARP table and hostname
       HOST_ROOT_PATH: ${HOST_ROOT_PATH:-/host}
 
       # PUBLIC_URL (only if using reverse proxy like nginx)
@@ -77,16 +77,8 @@ services:
       - /etc/hostname:/host/etc/hostname:ro
       - /etc/hosts:/host/etc/hosts:ro
 
-      # ⚠️  SECURITY: Docker socket access (OPTIONAL — disabled by default)
-      # Grants read access to Docker API. If the container is compromised,
-      # an attacker could inspect/control other containers.
-      # Only enable if you need Docker version/stats in the System widget.
-      # - /var/run/docker.sock:/var/run/docker.sock:ro
-
-      # ⚠️  SECURITY: Full host root mount (OPTIONAL — disabled by default)
-      # Mounts the entire host filesystem read-only. Required ONLY for host disk usage (df).
-      # If you don't need disk usage in the System widget, leave this disabled.
-      # - /:/host:ro
+      # No Docker socket and no full host root mount (removed in v0.7.80):
+      # the features that needed them (Docker version, host disk usage) are gone.
 
       # Optional: Mount external configuration file
       # Uncomment the line below to use an external config file

@@ -151,6 +151,7 @@ Une version dédiée et complète existe sous forme d'add-on Home Assistant, com
 | Variables d'environnement | [VARIABLES_ENVIRONNEMENT.fr.md](Docs/VARIABLES_ENVIRONNEMENT.fr.md) | [VARIABLES_ENVIRONNEMENT.md](Docs/VARIABLES_ENVIRONNEMENT.md) |
 | Nginx et WebSocket | [NGINX_WEBSOCKET_CONFIG.fr.md](Docs/NGINX_WEBSOCKET_CONFIG.fr.md) | [NGINX_WEBSOCKET_CONFIG.md](Docs/NGINX_WEBSOCKET_CONFIG.md) |
 | Dépannage en production | [TROUBLESHOOTING_PROD.fr.md](Docs/TROUBLESHOOTING_PROD.fr.md) | [TROUBLESHOOTING_PROD.md](Docs/TROUBLESHOOTING_PROD.md) |
+| Réinitialisation complète | [RESET_DOCKER_PROD.fr.md](Docs/RESET_DOCKER_PROD.fr.md) | [RESET_DOCKER_PROD.md](Docs/RESET_DOCKER_PROD.md) |
 | Notes de version | | [CHANGELOG.md](CHANGELOG.md) |
 
 Tous les guides : [Docs/README.md](Docs/README.md).
