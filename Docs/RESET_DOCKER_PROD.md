@@ -1,124 +1,109 @@
-# Full Docker Production Reset
+# Full Docker production reset
 
-Procedure to start from a clean state in Docker production.
+**English** | [Français](RESET_DOCKER_PROD.fr.md) | [Back to README](../README.md)
 
-**📖 [Lire en français](RESET_DOCKER_PROD.fr.md)**
+How to start again from a clean state with the production image. The commands are run from the folder that holds `docker-compose.yml`.
 
----
+## Where the data lives
 
-## 🔄 Procedure to start from scratch
+All state is in the `./data` folder on the host (bind mount to `/app/data`), not in a named Docker volume:
 
-### 1. Stop and remove the container
+| File | Content |
+|---|---|
+| `dashboard.db` (+ `dashboard.db-wal`, `dashboard.db-shm`) | SQLite database: users, plugin settings, API and MCP tokens, history, logs |
+| `freebox_token.json` | Freebox app token (pairing) |
+| `oui.txt` | IEEE vendor database for the network scan (downloaded again automatically) |
+
+`docker compose down -v` does **not** erase this folder: only moving or deleting `./data` resets the app. The `.env` file (with `JWT_SECRET`) is separate and survives the reset.
+
+## Procedure
+
+### 1. Stop the container
 
 ```bash
 docker compose down
 ```
 
-### 2. Remove the volume (erases all data)
+### 2. Set the data aside
 
-⚠️ **WARNING**: This command removes **ALL** data:
-- SQLite database (`dashboard.db`)
-- Freebox token (`freebox_token.json`)
-- All saved configuration
+Moving the folder is both the backup and the reset, and it can be undone:
 
 ```bash
-docker compose down -v
+mv data data.bak-$(date +%Y%m%d-%H%M%S)
 ```
 
-Or to remove only the specific volume:
+### 3. Check `.env`
 
 ```bash
-docker volume rm mynetwork_data
+cat .env
 ```
 
-### 3. Pull the latest image from the registry
+It must contain at least `JWT_SECRET` (the server refuses to start without it). If the file is missing:
 
 ```bash
-docker compose pull
-```
-
-### 4. Check configuration
-
-Ensure you have an `.env` file (optional but recommended):
-
-```bash
-# Create .env with your variables
 cat > .env << EOF
-DASHBOARD_PORT=7505
-FREEBOX_HOST=mafreebox.freebox.fr
 JWT_SECRET=$(openssl rand -base64 32)
+DASHBOARD_PORT=7505
 EOF
 ```
 
-**Important:** Generate a new, secure `JWT_SECRET` for production!
+Keep an existing `JWT_SECRET`: a new one is only needed if the old one leaked.
 
-### 5. Start Docker again
-
-```bash
-docker compose up -d
-```
-
-### 6. Check logs
+### 4. Pull the latest image and start
 
 ```bash
-docker logs -f MynetworK
-```
-
----
-
-## 📋 Full command set (copy-paste)
-
-```bash
-# 1. Stop and remove everything
-docker compose down -v
-
-# 2. Pull latest image
 docker compose pull
-
-# 3. (Optional) Create/edit .env
-nano .env  # or your preferred editor
-
-# 4. Start
 docker compose up -d
-
-# 5. View logs
-docker logs -f MynetworK
 ```
 
----
+Docker creates an empty `./data`, and the entrypoint gives it to the `node` user.
 
-## 🔍 Post-restart checks
-
-### Verify the container is running
+### 5. Check the logs
 
 ```bash
-docker ps | grep MynetworK
+docker logs -f mynetwork
 ```
 
-### Verify volumes
+On an empty database the server creates the default admin account (`admin` / `admin123`, unless `DEFAULT_ADMIN_USERNAME` / `DEFAULT_ADMIN_PASSWORD` are set). Log in and **change the password right away**.
+
+## Copy-paste version
 
 ```bash
-docker volume ls | grep mynetwork
+docker compose down
+mv data data.bak-$(date +%Y%m%d-%H%M%S)
+grep -q '^JWT_SECRET=' .env || echo "JWT_SECRET=$(openssl rand -base64 32)" >> .env
+docker compose pull
+docker compose up -d
+docker logs -f mynetwork
 ```
 
-### Verify dashboard access
+## After the reset
 
 ```bash
-curl http://localhost:7505/api/health
+docker compose ps                         # mynetwork must become "healthy" (about 40 s)
+curl http://localhost:7505/api/health     # {"status":"ok","version":"..."}
+ls -la data/                              # dashboard.db owned by the node user (UID 1000)
 ```
 
----
+Then, in the web UI:
+1. **Users:** only the default admin exists; recreate the other accounts.
+2. **Freebox:** pair again (a new app token must be approved on the Freebox screen). See [CONNEXION_FREEBOX.md](CONNEXION_FREEBOX.md).
+3. **UniFi and network scan:** enable and configure the plugins again on the **Plugins** page.
+4. **API and MCP tokens:** the old ones no longer exist; create new ones and update the clients.
 
-## ⚠️ Important notes
+## Restore a backup
 
-1. **JWT_SECRET**: After a reset, all users must log in again (previous JWT tokens will be invalid).
+```bash
+docker compose down
+mv data data.reset-$(date +%Y%m%d-%H%M%S)   # set the fresh data aside
+mv data.bak-YYYYMMDD-HHMMSS data             # put the backup back
+docker compose up -d
+```
 
-2. **Freebox token**: You will need to reconfigure Freebox authentication (create a new app_token).
+To back up without resetting, stop the container first (SQLite keeps recent writes in `dashboard.db-wal`), then copy the whole folder:
 
-3. **Database**: All data (users, plugins, configuration) will be lost.
-
-4. **Backup**: To save data before wiping:
-   ```bash
-   # Backup the volume
-   docker run --rm -v mynetwork_data:/data -v $(pwd):/backup alpine tar czf /backup/mynetwork_backup_$(date +%Y%m%d_%H%M%S).tar.gz /data
-   ```
+```bash
+docker compose stop
+tar czf mynetwork-data-$(date +%Y%m%d-%H%M%S).tar.gz data
+docker compose start
+```

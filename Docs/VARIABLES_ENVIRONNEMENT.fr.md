@@ -1,290 +1,117 @@
-# Variables d'Environnement - Guide Complet
-
-Ce document explique d'où viennent les variables d'environnement selon le mode d'exécution.
-
-**📖 [Read in English](VARIABLES_ENVIRONNEMENT.md)**
-
----
-
-## 🔍 D'où viennent les variables `${DASHBOARD_PORT:-3000}` dans Docker Compose ?
-
-### Ordre de Priorité (Docker Compose)
-
-Docker Compose lit les variables d'environnement dans cet ordre (du plus prioritaire au moins prioritaire) :
-
-1. **Variables d'environnement du shell** (exportées avant la commande)
-   ```bash
-   export DASHBOARD_PORT=4000
-   docker-compose -f docker-compose.local.yml up
-   ```
-
-2. **Fichier `.env`** (à la racine du projet, à côté de `docker-compose.yml`)
-   ```bash
-   # Fichier .env
-   DASHBOARD_PORT=4000
-   SERVER_PORT=3004
-   ```
-   Docker Compose lit automatiquement ce fichier s'il existe.
-
-3. **Flag `--env-file`** (fichier personnalisé)
-   ```bash
-   docker-compose -f docker-compose.local.yml --env-file .env.local up
-   ```
-
-4. **Valeurs par défaut** dans `docker-compose.yml` (syntaxe `${VAR:-default}`)
-   ```yaml
-   ports:
-     - "${DASHBOARD_PORT:-3000}:${DASHBOARD_PORT:-3000}"
-   ```
-   Si `DASHBOARD_PORT` n'est pas défini, utilise `3000` par défaut.
-
----
-
-## 📋 Modes d'Exécution
-
-### Mode 1 : `npm run dev` (Développement Local - SANS Docker)
-
-**Commande** :
-```bash
-npm run dev
-```
-
-**Ce qui se passe** :
-- Lance `concurrently "npm run dev:server" "npm run dev:client"`
-- **Backend** : `npm run dev:server` → `tsx watch server/index.ts`
-- **Frontend** : `npm run dev:client` → `vite`
-
-**Variables d'environnement** :
-- ✅ Lit automatiquement le fichier `.env` (via `dotenv/config` dans `server/index.ts`)
-- ✅ Variables du shell (`export PORT=3003`)
-- ✅ Valeurs par défaut dans le code
-
-**Configuration utilisée** :
-- ❌ **N'utilise PAS** `docker-compose.local.yml`
-- ✅ Utilise directement les fichiers de configuration :
-  - `vite.config.ts` pour le frontend
-  - `server/config.ts` pour le backend
-  - Variables d'environnement du système
-
-**Ports par défaut** :
-- Frontend (Vite) : `5173` (défini dans `vite.config.ts`)
-- Backend : `3003` (défini dans `server/config.ts`)
-
-**Exemple de configuration** :
-```bash
-# Fichier .env (à la racine)
-PORT=3003
-SERVER_PORT=3003
-VITE_PORT=5173
-JWT_SECRET=dev_secret
-```
-
----
-
-### Mode 2 : `docker-compose -f docker-compose.local.yml` (Développement avec Docker)
-
-**Commande** :
-```bash
-docker-compose -f docker-compose.local.yml up --build
-```
-
-**Ce qui se passe** :
-- Lance un conteneur Docker avec hot reload
-- Monte le code source dans le conteneur
-- Exécute `npm run dev` **dans le conteneur**
-
-**Variables d'environnement** :
-- ✅ Variables définies dans `docker-compose.local.yml` (section `environment:`)
-- ✅ Variables du shell (exportées avant la commande)
-- ✅ Fichier `.env` (si présent à la racine)
-- ✅ Flag `--env-file` (si utilisé)
-
-**Configuration utilisée** :
-- ✅ **Utilise** `docker-compose.local.yml`
-- ✅ Les variables sont passées au conteneur via la section `environment:`
-- ✅ Le code dans le conteneur lit aussi `.env` (s'il est monté)
-
-**Ports par défaut** :
-- Frontend (Vite) : `3000` (mappé depuis le conteneur)
-- Backend : `3003` (mappé depuis le conteneur)
-
-**Exemple de configuration** :
-```bash
-# Fichier .env (optionnel, pour override)
-DASHBOARD_PORT=3000
-SERVER_PORT=3003
-JWT_SECRET=dev_secret
-```
-
----
+# Variables d'environnement
 
-## 🔄 Comparaison des Modes
-
-| Aspect | `npm run dev` | `docker-compose -f docker-compose.local.yml` |
-|--------|---------------|--------------------------------------------|
-| **Environnement** | Machine hôte (Node.js direct) | Conteneur Docker |
-| **Configuration** | `vite.config.ts` + `server/config.ts` | `docker-compose.local.yml` + configs |
-| **Variables** | `.env` + shell + defaults | `.env` + shell + `docker-compose.local.yml` |
-| **Port Frontend** | `5173` (Vite default) | `3000` (défini dans docker-compose) |
-| **Port Backend** | `3003` (config.ts default) | `3003` (défini dans docker-compose) |
-| **Hot Reload** | ✅ Oui | ✅ Oui (via volume mount) |
-| **Isolation** | ❌ Non (utilise node_modules local) | ✅ Oui (conteneur isolé) |
-
----
-
-## 📝 Fichiers de Configuration
-
-### 1. `.env` (Optionnel - à la racine)
-
-Ce fichier est lu par :
-- ✅ Docker Compose (automatiquement)
-- ✅ `npm run dev` (via `dotenv/config` dans `server/index.ts`)
-- ✅ Vite (si configuré, mais pas par défaut)
-
-**Exemple** :
-```bash
-# .env
-PORT=3003
-SERVER_PORT=3003
-VITE_PORT=5173
-DASHBOARD_PORT=3000
-JWT_SECRET=dev_secret_change_me
-FREEBOX_HOST=mafreebox.freebox.fr
-```
-
-### 2. `docker-compose.local.yml`
-
-Définit les variables pour le conteneur Docker :
-```yaml
-environment:
-  - PORT=${SERVER_PORT:-3003}
-  - SERVER_PORT=${SERVER_PORT:-3003}
-  - VITE_PORT=${DASHBOARD_PORT:-3000}
-```
-
-### 3. `vite.config.ts`
-
-Configuration Vite (frontend) :
-```typescript
-port: parseInt(process.env.VITE_PORT || '5173', 10),
-proxy: {
-  '/api': {
-    target: `http://localhost:${process.env.SERVER_PORT || process.env.PORT || '3003'}`,
-  }
-}
-```
+[English](VARIABLES_ENVIRONNEMENT.md) | **Français** | [Retour au README](../README.fr.md)
 
-### 4. `server/config.ts`
-
-Configuration backend :
-```typescript
-port: parseInt(
-  process.env.PORT || 
-  process.env.SERVER_PORT || 
-  (process.env.NODE_ENV === 'production' ? '3000' : '3003'), 
-  10
-),
-```
-
----
-
-## 🎯 Réponses aux Questions
-
-### Question 1 : D'où viennent `${DASHBOARD_PORT:-3000}` ?
-
-**Réponse** : Docker Compose cherche la variable dans cet ordre :
-1. Variable d'environnement du shell : `export DASHBOARD_PORT=4000`
-2. Fichier `.env` à la racine : `DASHBOARD_PORT=4000`
-3. Flag `--env-file` : `docker-compose --env-file .env.local`
-4. Valeur par défaut : `3000` (dans `${DASHBOARD_PORT:-3000}`)
-
-**Le fichier `.env` n'est pas obligatoire**, mais s'il existe, Docker Compose le lit automatiquement.
-
-### Question 2 : `npm run dev` utilise-t-il `docker-compose.local.yml` ?
-
-**Réponse** : **NON** ❌
-
-- `npm run dev` : Lance directement Node.js/Vite sur la machine hôte, **sans Docker**
-- `docker-compose -f docker-compose.local.yml` : Lance dans un conteneur Docker
-
-**Ce sont deux modes différents** :
-- **Mode local** (`npm run dev`) : Plus rapide, utilise les node_modules locaux
-- **Mode Docker** (`docker-compose.local.yml`) : Plus isolé, reproduit l'environnement de production
-
----
-
-## 🔧 Exemples Pratiques
-
-### Exemple 1 : Développement Local (`npm run dev`)
-
-```bash
-# 1. Créer un fichier .env (optionnel)
-cat > .env << EOF
-PORT=3003
-SERVER_PORT=3003
-VITE_PORT=5173
-JWT_SECRET=dev_secret
-EOF
-
-# 2. Lancer en dev local
-npm run dev
-
-# Frontend : http://localhost:5173
-# Backend : http://localhost:3003
-```
-
-### Exemple 2 : Développement Docker (`docker-compose.local.yml`)
-
-```bash
-# 1. Créer un fichier .env (optionnel)
-cat > .env << EOF
-DASHBOARD_PORT=3000
-SERVER_PORT=3003
-JWT_SECRET=dev_secret
-EOF
-
-# 2. Lancer avec Docker
-docker-compose -f docker-compose.local.yml up --build
-
-# Frontend : http://localhost:3000
-# Backend : http://localhost:3003
-```
-
-### Exemple 3 : Override avec variables shell
-
-```bash
-# Override les ports via variables shell
-DASHBOARD_PORT=4000 SERVER_PORT=3004 docker-compose -f docker-compose.local.yml up
-
-# Frontend : http://localhost:4000
-# Backend : http://localhost:3004
-```
-
----
-
-## ⚠️ Points d'Attention
-
-1. **Fichier `.env`** :
-   - ✅ Lu automatiquement par Docker Compose
-   - ✅ Lu automatiquement par `npm run dev` (via dotenv)
-   - ⚠️ Ne doit **JAMAIS** être commité dans Git (ajouté dans `.gitignore`)
-
-2. **Variables dans `docker-compose.local.yml`** :
-   - Les variables dans la section `environment:` sont passées **au conteneur**
-   - Le conteneur peut aussi lire un `.env` monté en volume
-
-3. **Ordre de priorité** :
-   - Variables shell > `.env` > Valeurs par défaut
-   - Dans `docker-compose.yml`, les variables `environment:` ont priorité sur celles du shell
-
----
-
-## 📚 Références
-
-- [Docker Compose - Environment Variables](https://docs.docker.com/compose/environment-variables/)
-- [dotenv - npm](https://www.npmjs.com/package/dotenv)
-- [Vite - Environment Variables](https://vitejs.dev/guide/env-and-mode.html)
-
----
-
-**Document généré pour clarifier la gestion des variables d'environnement**
+Toutes les variables lues par le serveur, avec leur valeur par défaut et leur effet. Pour une première installation, seule `JWT_SECRET` est obligatoire : voir [INSTALLATION.fr.md](INSTALLATION.fr.md).
+
+## Sommaire
+
+- [D'où viennent les variables](#doù-viennent-les-variables)
+- [Essentiel](#essentiel)
+- [Réseau et reverse proxy](#réseau-et-reverse-proxy)
+- [Freebox](#freebox)
+- [Scan réseau](#scan-réseau)
+- [MCP et accès machine](#mcp-et-accès-machine)
+- [Métriques de l'hôte et Docker](#métriques-de-lhôte-et-docker)
+- [Home Assistant](#home-assistant)
+- [Débogage et développement](#débogage-et-développement)
+- [Modes d'exécution](#modes-dexécution)
+
+## D'où viennent les variables
+
+Avec Docker Compose, de la plus prioritaire à la moins prioritaire :
+
+1. Les variables exportées dans le shell qui lance `docker compose`.
+2. Le fichier `.env` placé à côté de `docker-compose.yml` (lu automatiquement), ou celui passé avec `--env-file`.
+3. Les valeurs par défaut écrites dans le compose (`${VAR:-défaut}`).
+
+Seules les variables listées sous `environment:` arrivent dans le conteneur. Hors Docker (`npm run dev`), le serveur lit le `.env` à la racine du projet via `dotenv`.
+
+> [!WARNING]
+> Ne commitez jamais `.env` : il contient `JWT_SECRET`.
+
+## Essentiel
+
+| Variable | Défaut | Effet |
+|---|---|---|
+| `JWT_SECRET` | aucun, **obligatoire** | Signe les jetons de connexion. Sans elle, le serveur refuse de démarrer. À générer avec `openssl rand -base64 32`. |
+| `JWT_EXPIRES_IN` | `7d` | Durée de session, utilisée si aucune valeur n'est fixée dans Administration > Sécurité. |
+| `DEFAULT_ADMIN_USERNAME` | `admin` | Premier compte administrateur, créé seulement si la table des utilisateurs est vide. |
+| `DEFAULT_ADMIN_PASSWORD` | `admin123` | Son mot de passe : à changer dès la première connexion. |
+| `DEFAULT_ADMIN_EMAIL` | `admin@localhost` | Son e-mail. |
+| `TZ` | `Europe/Paris` (compose) | Fuseau horaire des logs et des tâches planifiées. |
+| `CONFIG_FILE_PATH` | `/app/config/mynetwork.conf` | Fichier `.conf` facultatif, voir [INSTALLATION.fr.md](INSTALLATION.fr.md#fichier-de-configuration-externe-facultatif). |
+| `DATABASE_PATH` | `data/dashboard.db` | Fichier de la base SQLite. |
+| `LANGUAGE`, `THEME` | `fr`, `dark` | Valeurs écrites à la première génération du fichier `.conf`. |
+
+## Réseau et reverse proxy
+
+| Variable | Défaut | Effet |
+|---|---|---|
+| `DASHBOARD_PORT` | `7505` | Port publié sur l'hôte (compose seulement ; dans le conteneur, l'app écoute sur 3000). |
+| `PORT` / `SERVER_PORT` | `3000` en production, `3003` en développement | Port d'écoute du serveur. À laisser tel quel sous Docker. |
+| `PUBLIC_URL` (alias `DASHBOARD_URL`) | vide | URL publique quand l'app est derrière un reverse proxy. Réglable aussi dans Administration > Général. |
+| `HOST_IP` | détectée | IP de l'hôte affichée dans l'interface et les logs, si la détection depuis le conteneur se trompe. |
+| `SHOW_PORTS` | `true` | `false` masque les ports dans les URL affichées au démarrage. |
+| `REQUIRE_HTTPS` | `false` | Indicateur renvoyé par les réglages de sécurité ; il n'impose pas HTTPS à lui seul. |
+
+## Freebox
+
+| Variable | Défaut | Effet |
+|---|---|---|
+| `FREEBOX_HOST` | `mafreebox.freebox.fr` | Nom d'hôte de la Freebox. |
+| `FREEBOX_URL` | `https://<FREEBOX_HOST>` | URL complète de l'API, prioritaire sur `FREEBOX_HOST`. |
+| `FREEBOX_LOCAL_IP` | `192.168.1.254` | Adresse LAN de la Freebox. |
+| `FREEBOX_TOKEN_FILE` | `/app/data/freebox_token.json` sous Docker | Emplacement du jeton d'appairage. À garder dans le volume `data`. |
+| `FREEBOX_API_VERSION` | `v14` | Version de l'API Freebox OS. |
+| `FREEBOX_APP_ID`, `FREEBOX_APP_NAME`, `FREEBOX_APP_VERSION`, `FREEBOX_DEVICE_NAME` | `fr.mynetwork.dashboard`, ... | Identité affichée sur la Freebox à l'appairage. Changer `FREEBOX_APP_ID` impose un nouvel appairage. |
+
+Détails de l'appairage : [CONNEXION_FREEBOX.fr.md](CONNEXION_FREEBOX.fr.md).
+
+## Scan réseau
+
+| Variable | Défaut | Effet |
+|---|---|---|
+| `DEFAULT_SCAN_RANGE` | `192.168.1.0/24` | Plage proposée par défaut pour les scans (modifiable dans l'interface). |
+| `DEFAULT_PING_TARGET` | `8.8.8.8` | Cible de latence par défaut. |
+
+## MCP et accès machine
+
+| Variable | Défaut | Effet |
+|---|---|---|
+| `MCP_ENABLED` | `true` | `false` coupe le point d'accès `/api/mcp`. |
+| `MCP_TRUSTED_PROXIES` | vide | Liste IPv4 ou CIDR des reverse proxies dont le `X-Forwarded-For` est cru par les contrôles « LAN uniquement » (MCP, jetons API, export Prometheus). Vide : l'adresse TCP du pair est utilisée. Voir [MCP.fr.md](MCP.fr.md#derrière-un-reverse-proxy). |
+
+## Métriques de l'hôte et Docker
+
+| Variable | Défaut | Effet |
+|---|---|---|
+| `HOST_ROOT_PATH` | `/host` | Où sont montés en lecture seule `/proc`, `/sys` et les fichiers `/etc` de l'hôte. |
+| `CONTAINER_NAME` | auto | Nom du conteneur affiché au démarrage. |
+| `GITHUB_TOKEN` | vide | Facultatif, relève la limite GitHub de la vérification des mises à jour. |
+
+## Home Assistant
+
+| Variable | Défaut | Effet |
+|---|---|---|
+| `INGRESS_MODE` / `ADDON_INGRESS` | non défini | `1` quand l'app tourne en add-on Home Assistant derrière Ingress (posé par l'add-on). |
+
+## Débogage et développement
+
+| Variable | Effet |
+|---|---|
+| `NODE_ENV` | `production` dans l'image ; `development` avec `npm run dev`. |
+| `DEBUG`, `DEBUG_VERBOSE`, `DEBUG_SYSTEM` | `true` pour des logs système détaillés. |
+| `DEBUG_UPGRADE` | `true` pour journaliser les demandes d'upgrade WebSocket. |
+| `VITE_PORT` | Port du serveur Vite (développement seulement). |
+| `MOCK_FREEBOX_MODEL` | Force le modèle de Freebox détecté (développement seulement). |
+
+## Modes d'exécution
+
+| | `npm run dev` | `docker compose` (production) |
+|---|---|---|
+| Lance | Node.js et Vite sur l'hôte | L'image GHCR |
+| Variables | `.env` à la racine + shell | `environment:` du compose, alimenté par `.env` |
+| Ports | Vite sur `5173`, API sur `3003` | Hôte `7505` vers conteneur `3000` |
+
+`docker-compose.local.yml` construit l'image en local depuis le `Dockerfile`, pour tester une modification dans un conteneur.

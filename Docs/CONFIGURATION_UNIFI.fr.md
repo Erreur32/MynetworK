@@ -1,8 +1,8 @@
-# Configuration UniFi Controller pour MynetworK
+# Configuration du contrôleur UniFi pour MynetworK
 
-Ce guide vous explique comment configurer le plugin UniFi dans MynetworK pour accéder à votre contrôleur UniFi local.
+[English](CONFIGURATION_UNIFI.md) | **Français** | [Retour au README](../README.fr.md)
 
-**📖 [Read in English](CONFIGURATION_UNIFI.md)**
+Ce guide explique comment relier le plugin UniFi de MynetworK à votre contrôleur UniFi (Network Application classique ou passerelle UniFi OS comme UDM / UCG).
 
 ---
 
@@ -18,12 +18,13 @@ Ce guide vous explique comment configurer le plugin UniFi dans MynetworK pour ac
 
 ## Prérequis
 
-Avant de commencer, assurez-vous d'avoir :
+Avant de commencer, vérifiez que vous disposez de :
 
-- ✅ Un contrôleur UniFi accessible sur votre réseau local
-- ✅ Les droits administrateur sur le contrôleur UniFi
-- ✅ L'URL complète du contrôleur (ex: `https://192.168.1.100:8443`)
+- ✅ Un contrôleur UniFi joignable depuis la machine (ou le conteneur) qui fait tourner MynetworK
+- ✅ Des droits administrateur sur le contrôleur UniFi
+- ✅ L'URL complète du contrôleur (ex. `https://192.168.1.100:8443` pour un contrôleur classique, `https://192.168.1.1` pour une passerelle UniFi OS)
 - ✅ Le nom du site UniFi (généralement `default`)
+- ✅ Un compte administrateur dans MynetworK (la configuration des plugins est réservée aux admins)
 
 ---
 
@@ -31,53 +32,41 @@ Avant de commencer, assurez-vous d'avoir :
 
 ### ⚠️ Pourquoi utiliser un utilisateur local ?
 
-**Il est fortement recommandé d'utiliser un compte utilisateur LOCAL plutôt qu'un compte cloud UniFi** pour les raisons suivantes :
+**Il est fortement recommandé d'utiliser un compte LOCAL plutôt qu'un compte cloud UniFi (Ubiquiti SSO)** :
 
-- ✅ **Pas de 2FA (Authentification à deux facteurs)** : Les comptes cloud peuvent nécessiter une authentification à deux facteurs qui bloque l'accès API
-- ✅ **Plus fiable** : Les comptes locaux fonctionnent directement avec l'API du contrôleur sans dépendre des services cloud
-- ✅ **Meilleure sécurité** : Vous gardez le contrôle total sur les identifiants sans dépendre d'un service externe
-- ✅ **Compatibilité** : L'API locale est plus stable et mieux documentée
+- ✅ **Pas de souci de 2FA** : les comptes cloud exigent en général une MFA, à laquelle MynetworK ne peut pas répondre ; la connexion est alors refusée
+- ✅ **Plus fiable** : un compte local parle directement à l'API du contrôleur, sans dépendre des services cloud
+- ✅ **Plus sûr** : vous gardez la maîtrise complète des identifiants
 
 ### 📝 Étapes pour créer un utilisateur local
 
-1. **Accédez à votre contrôleur UniFi**
-   - Ouvrez votre navigateur et connectez-vous à l'interface web du contrôleur
-   - URL typique : `https://192.168.1.XXX:8443` ou `https://unifi.example.com:8443`
+Les noms exacts des menus changent selon la version de UniFi Network ; le principe reste le même.
 
-2. **Accédez aux paramètres d'administration**
-   - Cliquez sur l'icône **Paramètres** (⚙️) en bas à gauche
-   - Dans le menu de gauche, sélectionnez **Administration**
+1. **Connectez-vous à l'interface web de votre contrôleur UniFi** (ex. `https://192.168.1.100:8443` ou `https://unifi.example.com`)
 
-3. **Créez un nouvel utilisateur**
-   - Cliquez sur l'onglet **Administrateurs** (ou **Users** selon la version)
-   - Cliquez sur le bouton **+ Ajouter un administrateur** (ou **+ Add Administrator**)
+2. **Ouvrez la gestion des administrateurs**
+   - Versions récentes : **Settings** → **Admins & Users** (sur UniFi OS : **UniFi OS Settings** → **Admins & Users**)
+   - Anciennes versions : **Settings** → **Administration** → **Administrators**
+
+3. **Créez un nouvel administrateur**
+   - Cliquez sur **Add Admin** (ou **+ Add Administrator**)
+   - Choisissez **Restrict to local access only** (ou le type de compte **Local**, jamais **Cloud** / **SSO**)
 
 4. **Configurez l'utilisateur**
-   - **Nom d'utilisateur** : Choisissez un nom simple (ex: `mynetwork`, `api-user`, `dashboard`)
-   - **Email** : Optionnel, mais recommandé pour les notifications
-   - **Mot de passe** : Créez un mot de passe fort et sécurisé
-   - **Rôle** : Sélectionnez **Administrateur complet** (ou **Super Admin** selon la version)
-   - **Type de compte** : ⚠️ **IMPORTANT** : Assurez-vous que le type est **Local** (pas **Cloud** ou **SSO**)
-   - **Authentification à deux facteurs** : Désactivez-la pour cet utilisateur (ou configurez-la si nécessaire)
+   - **Username** : un nom simple (ex. `mynetwork`, `api-user`)
+   - **Password** : un mot de passe fort et unique
+   - **Role** : un rôle administrateur (**Super Admin** / **Full Management** selon la version), pour que tous les équipements, clients et statistiques soient lisibles
+   - **Authentification à deux facteurs** : désactivée pour cet utilisateur
 
-5. **Vérifiez les permissions**
-   - Assurez-vous que l'utilisateur a les permissions suivantes :
-     - ✅ Lecture des appareils (devices)
-     - ✅ Lecture des clients
-     - ✅ Lecture des réseaux Wi‑Fi (WLANS)
-     - ✅ Lecture des statistiques
-   - Avec le rôle **Administrateur complet**, toutes ces permissions sont généralement incluses
-
-6. **Sauvegardez et testez**
-   - Cliquez sur **Ajouter** (ou **Save**)
-   - Testez la connexion avec ces identifiants depuis l'interface web du contrôleur pour vérifier qu'ils fonctionnent
+5. **Enregistrez et testez**
+   - Cliquez sur **Add** (ou **Save**)
+   - Connectez-vous à l'interface web du contrôleur avec ces identifiants pour vérifier qu'ils fonctionnent
 
 ### 🔒 Bonnes pratiques de sécurité
 
-- Utilisez un mot de passe fort et unique pour cet utilisateur
-- Ne partagez pas ces identifiants avec d'autres applications
-- Révoquez cet utilisateur si vous ne l'utilisez plus
-- Considérez créer un utilisateur dédié uniquement pour MynetworK (principe du moindre privilège)
+- Utilisez un utilisateur dédié à MynetworK, avec un mot de passe unique
+- Révoquez cet utilisateur si vous n'utilisez plus MynetworK
+- Le mot de passe est stocké dans la base de MynetworK (volume `data/`) et n'est jamais renvoyé aux utilisateurs non admins : protégez ce volume et ses sauvegardes
 
 ---
 
@@ -85,74 +74,58 @@ Avant de commencer, assurez-vous d'avoir :
 
 ### 1. Accéder à la configuration
 
-1. Connectez-vous à MynetworK
-2. Cliquez sur l'icône **Paramètres** (⚙️) dans le header
-3. Dans le menu de gauche, sélectionnez **Administration**
-4. Cliquez sur l'onglet **Plugins**
-5. Trouvez la carte **UniFi Controller** dans la liste
-6. Cliquez sur l'icône **Paramètres** (⚙️) sur la carte UniFi
+1. Connectez-vous à MynetworK avec un compte administrateur
+2. Ouvrez le menu utilisateur (votre avatar, en haut à droite) et cliquez sur **Administration**
+3. Sélectionnez l'onglet **Plugins**
+4. Repérez la carte **UniFi Controller**
+5. Cliquez sur l'icône **Configurer** (⚙️) de la carte
 
 ### 2. Remplir le formulaire de configuration
 
-Le modal de configuration s'ouvre. Remplissez les champs suivants :
+La fenêtre **Configuration UniFi Controller** s'ouvre. Remplissez les champs suivants.
 
 #### Mode de connexion
 
-Sélectionnez **Controller Local (URL/User/Pass)** pour utiliser un contrôleur local.
-
-> 💡 **Note** : Le mode **Site Manager API** est disponible pour les utilisateurs de UniFi Cloud, mais nécessite une clé API. Ce guide se concentre sur le mode Controller Local.
+- **Controller Local (URL/User/Pass)** : API locale du contrôleur (contrôleur classique ou passerelle UniFi OS). Ce guide couvre ce mode.
+- **Site Manager API (Clé API)** : API cloud UniFi (`api.ui.com`). Seul le champ **Clé API Site Manager** s'affiche ; créez la clé sur [unifi.ui.com/api](https://unifi.ui.com/api).
 
 #### URL du Contrôleur UniFi
 
-- **Format** : `https://IP_OU_DOMAINE:PORT`
+- **Format** : `https://IP_OU_DOMAINE[:PORT]`
 - **Exemples** :
-  - `https://192.168.1.100:8443`
-  - `https://unifi.example.com:8443`
-  - `https://192.168.1.50:8443`
+  - Contrôleur classique (Network Application auto-hébergée ou Cloud Key) : `https://192.168.1.100:8443`
+  - Passerelle UniFi OS (UDM, UDM Pro, UCG...) : `https://192.168.1.1` (port 443)
+  - Derrière un domaine : `https://unifi.example.com:8443`
 
 ⚠️ **Important** :
-- Incluez toujours le protocole (`https://`)
-- Incluez toujours le port (généralement `8443` pour HTTPS)
-- Utilisez l'adresse IP ou le nom de domaine complet du contrôleur
+- Indiquez toujours le protocole (`http://` ou `https://`), sinon le formulaire refuse l'URL
+- Indiquez le port quand ce n'est pas 443 (les contrôleurs classiques utilisent `8443`)
+- MynetworK détecte seul le type de déploiement : il essaie d'abord la connexion UniFi OS (`/api/auth/login`), puis la connexion classique (`/api/login`)
+- Les certificats auto-signés sont acceptés pour le contrôleur local (aucun certificat à installer)
 
-#### Nom d'utilisateur
+#### Nom d'utilisateur / Mot de passe
 
-- Entrez le nom d'utilisateur de l'utilisateur local créé précédemment
-- Exemple : `mynetwork`, `api-user`, `admin`
-
-#### Mot de passe
-
-- Entrez le mot de passe de l'utilisateur local
-- Vous pouvez cliquer sur l'icône 👁️ pour afficher/masquer le mot de passe
+- L'utilisateur local créé plus haut
+- L'icône 👁️ affiche ou masque le mot de passe
 
 #### Site UniFi
 
 - **Valeur par défaut** : `default`
-- Si vous avez plusieurs sites configurés dans votre contrôleur, entrez le nom exact du site
-- Pour trouver le nom de votre site :
-  1. Connectez-vous à l'interface web du contrôleur
-  2. Le nom du site s'affiche généralement en haut à gauche de l'interface
-  3. Ou allez dans **Paramètres** → **Sites** pour voir la liste des sites
+- Avec plusieurs sites, saisissez l'**identifiant** du site, pas son nom affiché. C'est la partie qui suit `/site/` dans l'URL du contrôleur quand ce site est ouvert (ex. `https://192.168.1.100:8443/manage/site/abc123de/dashboard` donne `abc123de`) ; le premier site s'appelle toujours `default`
 
 ### 3. Tester la connexion
 
-Avant de sauvegarder, **testez toujours la connexion** :
+Avant d'enregistrer, testez la connexion :
 
-1. Cliquez sur le bouton **Tester la connexion** (icône 🔄)
-2. Attendez quelques secondes
-3. Si le test réussit :
-   - ✅ Un message vert "Test de connexion réussi" s'affiche
-   - Vous pouvez maintenant sauvegarder la configuration
-4. Si le test échoue :
-   - ❌ Un message rouge avec les détails de l'erreur s'affiche
-   - Consultez la section [Dépannage](#dépannage) ci-dessous
+1. Cliquez sur **Tester** (« Tester la connexion sans sauvegarder ») : les valeurs du formulaire sont essayées sans être enregistrées
+2. Si le test réussit, un message vert « Connexion réussie ! Vous pouvez maintenant sauvegarder. » s'affiche
+3. S'il échoue, un message rouge donne le détail de l'erreur : voir [Dépannage](#dépannage)
 
-### 4. Sauvegarder la configuration
+### 4. Enregistrer la configuration
 
-1. Si le test de connexion a réussi, cliquez sur **Sauvegarder**
-2. Le modal se ferme automatiquement
-3. La carte UniFi dans la liste des plugins devrait maintenant afficher **Connecté** (badge vert)
-4. Vous pouvez maintenant activer le plugin en basculant le switch **Actif**
+1. Cliquez sur **Sauvegarder** : la configuration est enregistrée, la connexion est testée à nouveau, puis la fenêtre se ferme
+2. Activez l'interrupteur **Actif** de la carte UniFi s'il est éteint
+3. La carte affiche alors **Connecté** (badge vert), avec le type de déploiement (UniFiOS Gateway, Network Controller ou Site Manager) et le nombre d'équipements
 
 ---
 
@@ -160,158 +133,97 @@ Avant de sauvegarder, **testez toujours la connexion** :
 
 ### Vérifier le statut de connexion
 
-Après avoir configuré le plugin, vous pouvez vérifier le statut de connexion :
-
-1. **Dans la liste des plugins** :
-   - Badge vert **Connecté** : Le plugin est correctement configuré et connecté
-   - Badge jaune **Non connecté** : Le plugin est activé mais la connexion a échoué
-   - Badge gris **Désactivé** : Le plugin n'est pas activé
+1. **Sur la carte du plugin** (Administration → Plugins) :
+   - Badge vert **Connecté** : le plugin est activé et connecté
+   - Badge jaune **Non connecté** : le plugin est activé mais la connexion a échoué
+   - Badge gris **Désactivé** : le plugin n'est pas activé (même s'il est configuré)
 
 2. **Sur la page UniFi** :
-   - Si le plugin est connecté, vous pouvez accéder à la page UniFi depuis le dashboard
-   - Les données des appareils, clients et réseaux Wi‑Fi devraient s'afficher
+   - Une fois le plugin connecté, la page UniFi s'ouvre depuis le tableau de bord
+   - Équipements, clients, réseaux Wi‑Fi, trafic et menaces s'affichent dans ses onglets (l'ancien onglet **CARD** fait partie de **Overview** depuis la v0.13.0)
 
-### Tester manuellement la connexion
+### Retester la connexion
 
-Vous pouvez retester la connexion à tout moment :
+À tout moment, cliquez sur l'icône **Tester la connexion** (🔄) de la carte UniFi dans **Administration** → **Plugins**. Le résultat s'affiche en haut de la liste des plugins et le badge est mis à jour.
 
-1. Allez dans **Paramètres** → **Administration** → **Plugins**
-2. Cliquez sur l'icône **🔄 Tester** sur la carte UniFi
-3. Le statut de connexion sera mis à jour
+### Autres accès
+
+Les données UniFi sont aussi disponibles hors de l'interface web, en lecture seule :
+- par le serveur MCP : voir [MCP.fr.md](MCP.fr.md)
+- par l'API REST avec un jeton d'API : voir [API-TOKENS.md](../docs/API-TOKENS.md)
 
 ---
 
 ## Dépannage
 
-### ❌ Erreur : "Login failed" ou "Connexion échouée"
-
-**Causes possibles :**
+### ❌ Échec de connexion (401 / 403)
 
 1. **Identifiants incorrects**
    - ✅ Vérifiez le nom d'utilisateur et le mot de passe
-   - ✅ Testez la connexion depuis l'interface web du contrôleur avec les mêmes identifiants
+   - ✅ Connectez-vous à l'interface web du contrôleur avec les mêmes identifiants
 
-2. **Utilisateur cloud au lieu de local**
-   - ✅ Vérifiez que l'utilisateur est bien de type **Local** dans les paramètres du contrôleur
-   - ✅ Créez un nouvel utilisateur local si nécessaire
+2. **Compte cloud au lieu d'un compte local**
+   - ✅ Vérifiez que le compte est limité à l'accès local (pas un compte Ubiquiti SSO)
 
-3. **2FA activée**
-   - ✅ Désactivez l'authentification à deux facteurs pour cet utilisateur
-   - ✅ Ou créez un nouvel utilisateur sans 2FA
+3. **2FA / MFA activée**
+   - ✅ Désactivez-la pour cet utilisateur, ou créez un nouvel utilisateur local sans 2FA
 
-4. **URL incorrecte**
-   - ✅ Vérifiez que l'URL inclut `https://` et le port `:8443`
-   - ✅ Testez l'URL dans votre navigateur pour vérifier qu'elle est accessible
+4. **Rôle insuffisant**
+   - ✅ Donnez un rôle administrateur à l'utilisateur (voir plus haut)
 
-### ❌ Erreur : "Network error" ou "Impossible de contacter le serveur"
+### ❌ « Unable to connect to UniFi controller » / erreur réseau
 
-**Causes possibles :**
+1. **Mauvais port ou mauvaise URL**
+   - ✅ Contrôleur classique : port `8443` ; passerelle UniFi OS : port `443` (pas de port dans l'URL)
+   - ✅ Ouvrez l'URL dans un navigateur depuis le même réseau
 
-1. **Contrôleur inaccessible**
-   - ✅ Vérifiez que le contrôleur est démarré et accessible
-   - ✅ Testez l'URL dans votre navigateur
-   - ✅ Vérifiez les règles de pare-feu si MynetworK est dans Docker
+2. **Contrôleur injoignable depuis le conteneur**
+   - ✅ Le conteneur MynetworK doit pouvoir joindre l'IP du contrôleur (réseau bridge par défaut : vérifiez le routage et le pare-feu entre l'hôte Docker et le contrôleur)
+   - ✅ Depuis l'hôte Docker, `curl -k https://192.168.1.100:8443` doit répondre
 
-2. **Problème de réseau**
-   - ✅ Si MynetworK est dans Docker, vérifiez que le conteneur peut accéder au réseau local
-   - ✅ Vérifiez que le contrôleur et MynetworK sont sur le même réseau
+### ❌ « /api/login endpoint was not found » (404)
 
-3. **Certificat SSL auto-signé**
-   - ✅ Si vous utilisez un certificat auto-signé, cela peut causer des problèmes
-   - ✅ Considérez utiliser un certificat valide ou configurer le contrôleur pour accepter les certificats auto-signés
+- ✅ L'URL ne pointe pas vers un contrôleur UniFi, ou pointe vers un sous-chemin : utilisez l'URL racine du contrôleur (sans `/manage` ni `/network`)
 
-### ❌ Erreur : "Site not found" ou "Site invalide"
+### ❌ Site introuvable / aucune donnée
 
-**Causes possibles :**
+- ✅ Vérifiez l'identifiant du site (voir [Site UniFi](#site-unifi)) ; la casse compte
+- ✅ Utilisez `default` si vous n'avez qu'un seul site
 
-1. **Nom de site incorrect**
-   - ✅ Vérifiez le nom exact du site dans l'interface web du contrôleur
-   - ✅ Le nom est sensible à la casse (majuscules/minuscules)
-   - ✅ Par défaut, utilisez `default` si vous n'êtes pas sûr
+### ❌ Le plugin reste « Non connecté » après configuration
 
-2. **Site supprimé**
-   - ✅ Vérifiez que le site existe toujours dans le contrôleur
-   - ✅ Créez un nouveau site si nécessaire
-
-### ❌ Erreur : "Permission denied" ou "Accès refusé"
-
-**Causes possibles :**
-
-1. **Permissions insuffisantes**
-   - ✅ Vérifiez que l'utilisateur a le rôle **Administrateur complet**
-   - ✅ Vérifiez les permissions dans les paramètres du contrôleur
-
-2. **Utilisateur restreint**
-   - ✅ Si vous utilisez un utilisateur avec des permissions limitées, certaines fonctionnalités peuvent ne pas fonctionner
-   - ✅ Créez un utilisateur avec des permissions complètes
-
-### ❌ Le plugin affiche "Non connecté" même après configuration
-
-**Solutions :**
-
-1. **Vérifiez les logs**
-   - Consultez les logs du serveur MynetworK pour voir les erreurs détaillées
-   - Les logs peuvent indiquer la cause exacte du problème
-
-2. **Réessayez la connexion**
-   - Cliquez sur **Tester la connexion** à nouveau
-   - Parfois, un simple retest résout les problèmes temporaires
-
-3. **Vérifiez la configuration**
-   - Ouvrez à nouveau le modal de configuration
-   - Vérifiez que tous les champs sont correctement remplis
-   - Sauvegardez à nouveau la configuration
-
-4. **Redémarrez le plugin**
-   - Désactivez le plugin (switch **Actif**)
-   - Attendez quelques secondes
-   - Réactivez le plugin
+1. **Consultez les logs** : **Administration** → **Logs** (activez-y les logs de debug pour plus de détails), ou `docker logs <conteneur>` ; les lignes UniFi commencent par `[UniFi]` ou `[UniFiPlugin]`
+2. **Retestez** avec l'icône 🔄 de la carte
+3. **Vérifiez la configuration** : rouvrez la fenêtre, contrôlez chaque champ, puis **Sauvegarder**
+4. **Redémarrez le plugin** : éteignez l'interrupteur **Actif**, attendez quelques secondes, rallumez-le
 
 ### 🔍 Vérifications supplémentaires
 
-Si les problèmes persistent, vérifiez :
-
-- ✅ **Version du contrôleur UniFi** : Certaines versions peuvent avoir des problèmes de compatibilité
-- ✅ **Version de MynetworK** : Assurez-vous d'utiliser une version récente
-- ✅ **Logs du contrôleur** : Consultez les logs du contrôleur UniFi pour voir s'il y a des erreurs côté serveur
-- ✅ **Connectivité réseau** : Utilisez `ping` ou `curl` pour tester la connectivité entre MynetworK et le contrôleur
+- ✅ **Version de MynetworK** : utilisez une version récente
+- ✅ **Logs du contrôleur** : cherchez les connexions refusées côté contrôleur
+- ✅ **Connectivité** : `ping` ou `curl -k` depuis l'hôte Docker vers le contrôleur
 
 ---
 
 ## 📚 Ressources supplémentaires
 
-### Documentation officielle UniFi
-
-- [UniFi Controller API Documentation](https://help.ui.com/hc/en-us/articles/30076656117655-Getting-Started-with-the-Official-UniFi-API)
+- [Getting Started with the Official UniFi API](https://help.ui.com/hc/en-us/articles/30076656117655-Getting-Started-with-the-Official-UniFi-API)
+- [Site Manager API](https://developer.ui.com/site-manager-api/gettingstarted/)
 - [UniFi Network Application](https://help.ui.com/hc/en-us/categories/360000024273-UniFi-Network-Application)
 
-### Support
-
-Si vous rencontrez toujours des problèmes après avoir suivi ce guide :
-
-1. Consultez les logs du serveur MynetworK
-2. Vérifiez la documentation du projet sur GitHub
-3. Créez une issue sur le dépôt GitHub avec les détails de votre problème
+Si le problème persiste, ouvrez une issue sur le dépôt GitHub avec la version de MynetworK, le type et la version du contrôleur, et le message d'erreur (sans les identifiants).
 
 ---
 
 ## ✅ Checklist de configuration
 
-Avant de considérer la configuration terminée, vérifiez :
-
-- [ ] Un utilisateur local a été créé dans le contrôleur UniFi
-- [ ] L'utilisateur a le rôle Administrateur complet
-- [ ] L'utilisateur est de type Local (pas Cloud)
-- [ ] La 2FA est désactivée pour cet utilisateur (ou configurée correctement)
-- [ ] L'URL du contrôleur est correcte (avec `https://` et le port)
+- [ ] Un utilisateur local a été créé dans le contrôleur UniFi (pas de compte cloud, pas de 2FA)
+- [ ] L'utilisateur a un rôle administrateur
+- [ ] L'URL du contrôleur est correcte (protocole, et port `8443` pour un contrôleur classique)
 - [ ] Le nom d'utilisateur et le mot de passe sont corrects
-- [ ] Le nom du site est correct (ou `default`)
-- [ ] Le test de connexion réussit
-- [ ] La configuration est sauvegardée
-- [ ] Le plugin est activé
-- [ ] Le statut affiche "Connecté"
-- [ ] Les données UniFi s'affichent sur la page UniFi
-
----
-
-**Dernière mise à jour** : Version 0.1.12
+- [ ] L'identifiant du site est correct (ou `default`)
+- [ ] **Tester** réussit dans la fenêtre de configuration
+- [ ] La configuration est enregistrée
+- [ ] L'interrupteur **Actif** est allumé
+- [ ] La carte affiche **Connecté**
+- [ ] Les données UniFi apparaissent sur la page UniFi
