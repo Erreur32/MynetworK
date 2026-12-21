@@ -1,6 +1,6 @@
 # MCP: Token Generation (Dev Reference)
 
-Tokens are normally created and revoked from the admin UI (Settings > MCP > General tab): named, with an optional expiry, shown once. This page documents the CLI fallback, kept out of the admin UI's Setup tab to keep it short. See the [README's MCP section](../README.md#mcp-model-context-protocol) for how to connect a client once you have a token.
+Tokens are normally created and revoked from the admin UI (Settings > MCP > General tab): named, with an optional expiry, shown once. This page documents the CLI fallback, kept out of the admin UI's Setup tab to keep it short. See the [MCP guide](MCP.md) for how to connect a client once you have a token.
 
 ## Local / dev (no container)
 
