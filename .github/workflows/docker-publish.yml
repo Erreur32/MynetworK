@@ -200,7 +200,28 @@ jobs:
           flavor: latest=false
           tags: type=semver,pattern={{version}}
 
+      # A published version is never rewritten, even by "Re-run all jobs".
+      - name: Check whether this version is already published
+        id: existing
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -o pipefail
+          token=$(curl -fsS "https://${REGISTRY}/token?scope=repository:${IMAGE_NAME_LC}:pull" | jq -er .token)
+          status=$(curl -sS -o /dev/null -w '%{http_code}' --head \
+            -H "Authorization: Bearer $token" \
+            -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json' \
+            "https://${REGISTRY}/v2/${IMAGE_NAME_LC}/manifests/${VERSION}")
+          case "$status" in
+            200) echo "::notice::$VERSION is already published, keeping it."
+                 echo "publish=false" >> "$GITHUB_OUTPUT" ;;
+            404) echo "publish=true" >> "$GITHUB_OUTPUT" ;;
+            *)   echo "::error::Unexpected registry answer for $VERSION: $status"
+                 exit 1 ;;
+          esac
+
       - name: Create manifest list and push
+        if: steps.existing.outputs.publish == 'true'
         working-directory: /tmp/digests
         run: |
           docker buildx imagetools create \
@@ -213,8 +234,8 @@ jobs:
         run: |
           docker buildx imagetools inspect ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_LC }}:${{ steps.meta.outputs.version }}
 
-  # Skipped with `merge` outside tags. Notes come from the CHANGELOG section of the version. An existing release is
-  # kept, so "Re-run failed jobs" is safe.
+  # Skipped with `merge` outside tags. Notes come from the CHANGELOG section of
+  # the version. An existing release is kept, so a re-run is safe.
   release:
     needs: merge
     runs-on: ubuntu-latest
@@ -248,7 +269,7 @@ jobs:
             --notes-file notes.md --prerelease="$PRERELEASE"
 
   # Last step: `latest` gets the exact digest of the version just released.
-  # A pre-release tag (vX.Y.Z-rc1) never moves it.
+  # Neither a pre-release tag (vX.Y.Z-rc1) nor a re-run of an older tag moves it.
   latest:
     needs: release
     if: ${{ !contains(github.ref_name, '-') }}
@@ -271,6 +292,22 @@ jobs:
       - name: Point latest to the released version
         env:
           TAG: ${{ github.ref_name }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
         run: |
+          set -o pipefail
+          version="${TAG#v}"
+          newest=$(git ls-remote --tags --refs "$REPO_URL" 'v*' | sed 's|.*refs/tags/v||' \
+            | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+          if [ "$version" != "$newest" ]; then
+            echo "::notice::$version is not the newest version ($newest), latest stays."
+            exit 0
+          fi
           image="${REGISTRY}/${IMAGE_NAME,,}"
-          docker buildx imagetools create -t "$image:latest" "$image:${TAG#v}"
+          docker buildx imagetools create -t "$image:latest" "$image:$version"
+          digest() { docker buildx imagetools inspect "$1" --format '{{.Manifest.Digest}}'; }
+          expected=$(digest "$image:$version")
+          actual=$(digest "$image:latest")
+          if [ "$expected" != "$actual" ]; then
+            echo "::error::latest ($actual) differs from $version ($expected)"
+            exit 1
+          fi
