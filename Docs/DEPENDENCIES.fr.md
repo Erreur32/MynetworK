@@ -40,7 +40,6 @@ Pour signaler une vulnérabilité, consultez [SECURITY.md](../SECURITY.md) : mer
 | Outil | Rôle |
 |---|---|
 | **Dependabot** | Alertes de sécurité et pull requests de correction |
-| **Snyk** | Analyse des dépendances à chaque pull request et à chaque push sur `main` |
 | **CodeQL** | Analyse statique (GitHub code scanning) |
 | **SonarCloud** | Qualité du code et barrière de sécurité à chaque pull request et à chaque push sur `main` |
 | **Claude Code security review** | Revue de sécurité de chaque pull request |

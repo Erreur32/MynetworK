@@ -40,7 +40,6 @@ To report a vulnerability, see [SECURITY.md](../SECURITY.md): please use a priva
 | Tool | Role |
 |---|---|
 | **Dependabot** | Security alerts and fix pull requests |
-| **Snyk** | Dependency scan on every pull request and push to `main` |
 | **CodeQL** | Static analysis (GitHub code scanning) |
 | **SonarCloud** | Code quality and security gate on every pull request and push to `main` |
 | **Claude Code security review** | Security review of every pull request |

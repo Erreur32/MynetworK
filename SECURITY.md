@@ -30,9 +30,7 @@ If you discover a security vulnerability in MynetworK, please report it responsi
 
 Every pull request goes through:
 - **CodeQL** static analysis
-- **Snyk** scan of the npm dependencies and of the Docker image (fails on high or critical findings, and on a missing or expired token)
 - **SonarCloud** quality gate
-- **Claude Code security review** of the diff
 - **Dependency Review** (fails on vulnerable new dependencies)
 
 Also enabled: **Dependabot** security alerts, **OpenSSF Scorecard**, secret scanning and strict `.gitignore` rules against credential leaks.
