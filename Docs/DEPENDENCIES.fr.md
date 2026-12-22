@@ -42,7 +42,6 @@ Pour signaler une vulnérabilité, consultez [SECURITY.md](../SECURITY.md) : mer
 | **Dependabot** | Alertes de sécurité et pull requests de correction |
 | **CodeQL** | Analyse statique (GitHub code scanning) |
 | **SonarCloud** | Qualité du code et barrière de sécurité à chaque pull request et à chaque push sur `main` |
-| **Claude Code security review** | Revue de sécurité de chaque pull request |
 | **Dependency review** | Bloque les pull requests qui ajoutent des dépendances vulnérables |
 | **OpenSSF Scorecard** | Bonnes pratiques de sécurité du dépôt |
 | **`npm run security:cve`** | Scan local des CVE (cve-lite + OSV), échoue sur les failles critiques |
