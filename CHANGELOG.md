@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.13.19] - 2026-12-22
+
+### Security
+- Bump `es-toolkit` 1.50.0 to 1.54.0 (via `recharts`): fixes a code injection in its `template` helper, which this project does not call.
+- Bump `hono` 4.13.23 to 4.13.28 (via the MCP SDK): fixes a path confusion in its AWS Lambda adapters, not used here.
+- Bump `postcss-selector-parser` 7.1.6 to 7.2.1 (via `tailwindcss`, build-time only): fixes a CPU exhaustion in selector parsing. Replaces Dependabot PR #124.
+
+### Changed
+- Docker images are published only from a version tag, after the type check and the unit tests. Merges to `main` no longer publish the `:main` image.
+- `latest` moves last, once both platforms and the GitHub release are ready, and never for a pre-release. A published version is never rewritten.
+- README reworked, with the large sections moved to `Docs/`. Guides, `SECURITY.md` and compose defaults checked against the code.
+
+### Removed
+- Snyk scans and the Claude security review from the CI.
+
+---
+
 ## [0.13.18] - 2026-12-20
 
 ### Security
